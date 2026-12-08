@@ -2,25 +2,38 @@
 
 [![tests](https://github.com/RonaldAllanRivera/pixelforge-image-studio/actions/workflows/tests.yml/badge.svg)](https://github.com/RonaldAllanRivera/pixelforge-image-studio/actions/workflows/tests.yml)
 
-A Laravel, Vue and Inertia app where signed-in users generate images through the Pixelforge API and pay exactly what each generation cost, plus a 25% markup. Built for the PromptEdit Senior Product Engineer take-home assessment.
+A Laravel, Vue and Inertia app where signed-in users generate images through Pixelforge, a sandbox image API that bills by the token, and pay exactly what each generation cost, plus a 25% markup.
+
+**[Watch the 5-minute walkthrough](https://www.loom.com/share/b56f15608c70440daf48e624abcdc3bd)**
 
 ## Highlights
 
 - **Charged exactly once.** The create response, webhooks and polls all go through one locked action, so a duplicate, late or out-of-order report can never charge twice. Failed generations are free.
-- **Exact to the nanodollar.** Money is whole nanodollars in `bigint` columns, with one rounding in the whole app. The admin report matches Pixelforge's own `GET /v1/usage` on 30 of 30 days.
+- **Exact to the nanodollar.** Money is whole nanodollars in `bigint` columns, with one rounding in the whole app. In production, the admin report matched Pixelforge's own `GET /v1/usage` on 30 of 30 days.
 - **Ready for a flaky provider.** Rate limits, concurrency limits, overloads, timeouts and lost webhooks each have a planned response, and the user is told what happened in plain words.
-- **Both stretch goals:** credit balances with holds and an append-only ledger, and the admin report.
+- **Credits and reporting:** balances with holds and an append-only ledger, and an admin report of charges, costs and profit.
 - **Tested on the production database engine:** 373 Pest tests on Postgres, browser tests at desktop and phone width, and CI on every push.
 
-## Live app
+## Demo
 
-- URL: https://pixelforge.allanai.dev
-- **Demo admin:** `demo@allanai.dev` / `Demo-sqXIb3Um3m-Px4`. It's a normal account that can also read the admin report, and it holds the smoke-test generations below. The password is used nowhere else. Its name, email and password can't be changed and it can't be deleted, so the next visitor can still sign in (`config/demo.php`).
-- Or sign up for your own account. It starts at $0; "Buy credits" adds pretend credits.
+- **Video:** [watch the 5-minute walkthrough](https://www.loom.com/share/b56f15608c70440daf48e624abcdc3bd).
+- **Live app:** it ran on Laravel Cloud in November and December 2026 and is now offline. To try it yourself, see [Running locally](#running-locally).
 
-### What's on the live site
+### Screenshots
 
-The demo admin's history has one generation for each path, made on 2026-11-18 (UTC) by the finished app:
+Taken on the live app on 2026-11-18.
+
+| The Studio: a price for each quality, updated as you type                                                                       | History: live status, and the estimated and actual cost                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| ![The Studio form with a prompt, landscape size, high quality at $0.4121 and two reference images](docs/screenshots/studio.png) | ![Three generations: one failed and not charged, one generating for 54 seconds, one succeeded at $0.0142](docs/screenshots/history.png) |
+
+| Credits: every hold, release and charge                                                                                | Admin report: each day checked against Pixelforge's own usage                                                               |
+| ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| ![The Credits page with an exact balance of $24.394396875 and the latest ledger entries](docs/screenshots/credits.png) | ![The admin report with charges, cost and profit, and 30 of 30 days matching Pixelforge](docs/screenshots/admin-report.png) |
+
+### Checked in production
+
+On 2026-11-18 (UTC), the finished app ran one generation for each path on Laravel Cloud. The words in brackets are prompt keywords that force Pixelforge's behaviour:
 
 - `[succeed]` at every size and quality, one with two reference images;
 - `[fail]` (failed after Pixelforge accepted it), `[blocked]` (content policy) and `[overloaded]` (retried 5 times, then given up), each marked "not charged";
@@ -28,7 +41,7 @@ The demo admin's history has one generation for each path, made on 2026-11-18 (U
 - five submitted at once, two of them waiting for a free slot first;
 - a prompt with emoji, counted the way Pixelforge counts it.
 
-Its Credits page shows the purchase and every hold, release and charge, and the balance equals their sum to the nanodollar. The admin report checks every day against `GET /v1/usage` for the deployed app's key, named `production` in the Pixelforge dashboard. The `local` key is for development, so its usage won't match.
+The Credits page showed the purchase and every hold, release and charge, and the balance equalled their sum to the nanodollar. The admin report matched Pixelforge's `GET /v1/usage` on 30 of 30 days.
 
 ## What it does
 
@@ -50,7 +63,7 @@ Its Credits page shows the purchase and every hold, release and charge, and the 
 
 - **Back end:** Laravel 13, PostgreSQL, and `brick/math` for exact decimals.
 - **Front end:** Vue 3 with TypeScript, Inertia 3 and Tailwind.
-- **Hosting:** Laravel Cloud, with its managed queue (Amazon SQS), so queued jobs run even while the app has scaled to zero, and an hourly scheduled catch-up.
+- **Hosting:** built for Laravel Cloud, where it ran while it was live, with its managed queue (Amazon SQS), so queued jobs run even while the app has scaled to zero, and an hourly scheduled catch-up.
 - **Quality:** Pest (unit, feature and browser tests), PHPStan level 7, Pint, TypeScript checks and formatting. GitHub Actions runs all of them, on Postgres, on every push.
 
 ## Where to look in the code
@@ -165,7 +178,7 @@ Prompt keywords force Pixelforge's behaviour, so every path can be tried by hand
 
 ## Decisions
 
-The choices the brief left open, and why, are in [docs/DECISIONS.md](docs/DECISIONS.md).
+The main design choices, why they were made and what wasn't chosen are in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Known limits and next steps
 
@@ -174,5 +187,4 @@ The choices the brief left open, and why, are in [docs/DECISIONS.md](docs/DECISI
 - **A poll answered "not found" or "invalid key" only logs an error.** The generation stays queued and the hourly reconcile tries again. Next step: flag it for an operator.
 - **Waiting for a free slot uses up the shared rate limit.** Each wait counts against our 50-requests-per-minute budget, even though it doesn't call Pixelforge.
 - **A generation that never finishes keeps its hold.** For example one left pending after a `409` for a person to check. The Credits page shows it as held.
-- **The admin report is effectively public,** because the demo admin login is in this README. Emails are masked; names and amounts are not.
 - **`completed_at` is a plain timestamp.** It's correct because the app runs in UTC; `timestamptz` would be safer if that ever changed.

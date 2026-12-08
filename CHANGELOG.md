@@ -2,6 +2,19 @@
 
 All notable changes to this project, grouped by build phase, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## After release (2026-12-08)
+
+The live app is offline. No code changed.
+
+### Added
+
+- README: screenshots of the Studio, the history, the Credits page and the admin report, taken on the live app.
+
+### Changed
+
+- README: a walkthrough video replaces the live link and the demo login, and the production checks are in the past tense.
+- DECISIONS: the demo login is described as it was while the app was live.
+
 ## Phase 10: Release (2026-11-18)
 
 ### Added

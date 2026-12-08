@@ -128,11 +128,11 @@ The admin report groups our **succeeded** generations by the UTC day of Pixelfor
 
 ## Emails are masked on the report
 
-The demo admin login is public in the README, so anyone can open the report. It shows each user's name and a masked email (`al•••@gmail.com`): enough to tell accounts apart, not enough to contact anyone.
+While the app was live, the demo admin login was public in the README, so anyone could open the report. It shows each user's name and a masked email (`al•••@gmail.com`): enough to tell accounts apart, not enough to contact anyone.
 
 ## The demo account can't be changed
 
-With the demo login public, anyone could change its password or delete it and lock out every reviewer after them. So its name, email and password can't be changed and it can't be deleted; each attempt is refused with a message under the form. The account is named by its email in `config/demo.php`, not by a database flag, so the deploy needs no migration or command. Not chosen: hiding the settings pages for it, which would leave the routes themselves open.
+While the app was live, its demo login was public, so anyone could have changed its password or deleted it and locked out every reviewer after them. So its name, email and password can't be changed and it can't be deleted; each attempt is refused with a message under the form. The account is named by its email in `config/demo.php`, not by a database flag, so the deploy needs no migration or command. Not chosen: hiding the settings pages for it, which would leave the routes themselves open.
 
 ## Pixelforge's usage is fetched live, not saved
 
